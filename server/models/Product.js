@@ -8,7 +8,8 @@ const productSchema = new mongoose.Schema({
   tax: { type: Number, default: 0 },
   description: { type: String },
   active: { type: Boolean, default: true },
-  image: { type: String }
+  image: { type: String },
+  estimatedPrepTime: { type: Number, default: 15 } // minutes
 }, { timestamps: true });
 
 module.exports = mongoose.model('Product', productSchema);

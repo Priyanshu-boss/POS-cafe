@@ -11,6 +11,7 @@ import OrderTracking from './pages/OrderTracking';
 
 import RevenueReport from './pages/RevenueReport';
 import OrderHistory from './pages/OrderHistory';
+import ManageProducts from './pages/ManageProducts';
 
 function App() {
   return (
@@ -30,6 +31,7 @@ function App() {
           <Route path="floor" element={<FloorPlan />} />
           <Route path="pos" element={<POS />} />
           <Route path="kitchen" element={<KitchenDisplay />} />
+          <Route path="products" element={<ManageProducts />} />
         </Route>
       </Route>
       
