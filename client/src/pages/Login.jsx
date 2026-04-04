@@ -21,8 +21,12 @@ const Login = () => {
       const payload = isSignUp ? { email, password, name } : { email, password };
       const res = await axios.post(`http://localhost:5000${endpoint}`, payload);
       
-      localStorage.setItem('pos_token', res.data.token);
-      localStorage.setItem('pos_user', JSON.stringify(res.data.user));
+      if (res.data.token) localStorage.setItem('pos_token', res.data.token);
+      if (res.data.user) {
+        localStorage.setItem('pos_user', JSON.stringify(res.data.user));
+      } else {
+        localStorage.removeItem('pos_user');
+      }
       navigate('/floor');
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication Failed');

@@ -24,16 +24,23 @@ const FloorPlan = () => {
         axios.get('http://localhost:5000/api/tables'),
         axios.get('http://localhost:5000/api/orders')
       ]);
-      setTables(tRes.data);
-      setActiveOrders(oRes.data.filter(o => o.kitchenStatus !== 'Served' && o.kitchenStatus !== 'Delivered' && o.kitchenStatus !== 'Ready'));
+      
+      setTables(Array.isArray(tRes.data) ? tRes.data : []);
+      
+      const orders = Array.isArray(oRes.data) ? oRes.data : [];
+      setActiveOrders(orders.filter(o => 
+        o && o.kitchenStatus !== 'Served' && 
+        o.kitchenStatus !== 'Delivered' && 
+        o.kitchenStatus !== 'Ready'
+      ));
     } catch (err) {
-      console.error(err);
+      console.error("FloorPlan sync error:", err);
     }
   };
 
   useEffect(() => {
     fetchTablesAndOrders();
-    const interval = setInterval(fetchTablesAndOrders, 3000);
+    const interval = setInterval(fetchTablesAndOrders, 4000); // 4s for stability
     return () => clearInterval(interval);
   }, []);
 
@@ -42,15 +49,14 @@ const FloorPlan = () => {
     try {
       await axios.post('http://localhost:5000/api/tables', {
         tableNumber: newTableNo,
-        seats: newSeats,
-        floor: newFloor
+        seats: Number(newSeats) || 2,
+        floor: newFloor || 'Ground Floor'
       });
       setAddTableModal(false);
       setNewTableNo('');
       fetchTablesAndOrders();
     } catch (error) {
       console.error(error);
-      alert('Error adding table');
     }
   };
 
@@ -75,103 +81,118 @@ const FloorPlan = () => {
     }
   };
 
-  const uniqueFloors = ['All', ...new Set(tables.map(t => t.floor || 'Ground Floor'))];
-  const displayedTables = currentFloorFilter === 'All' ? tables : tables.filter(t => (t.floor || 'Ground Floor') === currentFloorFilter);
+  const uniqueFloors = ['All', ...new Set((Array.isArray(tables) ? tables : []).map(t => t?.floor || 'Ground Floor'))];
+  const displayedTables = (Array.isArray(tables) ? tables : []).filter(t => 
+    currentFloorFilter === 'All' || (t?.floor || 'Ground Floor') === currentFloorFilter
+  );
 
   return (
-    <div className="h-full flex flex-col relative">
+    <div className="h-full flex flex-col relative pr-2 pb-6 overflow-x-hidden">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
         <div>
-           <h2 className="text-2xl font-bold tracking-wider text-slate-100">Floor Layout</h2>
-           <p className="text-slate-400 text-sm mt-1">Select a table to open POS, or manage capacity.</p>
+           <h2 className="text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-accent-400 drop-shadow-sm">Floor Architecture</h2>
+           <p className="text-indigo-300 text-sm mt-1 font-medium italic">Command center for spatial token allocation.</p>
         </div>
-        <div className="flex gap-2 bg-dark-800 p-1 rounded-xl">
+        <div className="flex flex-wrap gap-2 bg-dark-900/60 p-1.5 rounded-2xl border border-indigo-500/10 shadow-inner max-w-full">
           {uniqueFloors.map(floor => (
              <button
                key={floor}
                onClick={() => setCurrentFloorFilter(floor)}
-               className={`px-4 py-1.5 rounded-lg text-sm font-medium transition-all ${currentFloorFilter === floor ? 'bg-primary-600 text-white shadow-md' : 'text-slate-400 hover:text-slate-200'}`}
+               className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${currentFloorFilter === floor ? 'bg-gradient-to-r from-primary-500 to-accent-500 text-white shadow-lg' : 'text-indigo-400 hover:text-indigo-200 hover:bg-white/5'}`}
              >
                {floor}
              </button>
           ))}
           <button 
              onClick={() => setAddTableModal(true)}
-             className="px-4 py-1.5 rounded-lg text-sm font-medium bg-dark-900 border border-slate-700 text-slate-200 hover:bg-slate-800 transition-all ml-2 flex items-center gap-1"
+             className="px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest bg-dark-800 border border-indigo-500/20 text-primary-400 hover:bg-primary-500/10 hover:border-primary-500/50 transition-all flex items-center gap-2 shadow-sm"
           >
-             <Plus size={16} /> Add Table
+             <Plus size={14} /> Add Station
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-6">
         {displayedTables.map(table => {
-          const isOccupied = activeOrders.some(o => o.table?._id === table._id || o.table === table._id);
+          if (!table) return null;
+          const isOccupied = activeOrders.some(o => (o.table?._id || o.table) === table._id);
           
-          let statusText = 'Avail';
+          let statusText = 'Available';
           let statusColor = 'text-emerald-500';
-          let borderClass = 'bg-dark-800 border-slate-700 hover:bg-slate-800 hover:border-primary-500';
-          let numberColor = 'text-slate-400 group-hover:text-primary-500';
+          let borderClass = 'bg-dark-900/40 border-indigo-500/10 hover:border-primary-500/40 hover:bg-dark-800/80 shadow-sm';
+          let numberColor = 'text-indigo-300 group-hover:text-primary-300';
 
           if (isOccupied) {
-            statusText = 'Preparing';
-            statusColor = 'text-amber-500 animate-pulse';
-            borderClass = 'bg-amber-900/40 border-amber-500/50 hover:border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.2)]';
-            numberColor = 'text-amber-400 group-hover:text-amber-300';
+            statusText = 'Active Prep';
+            statusColor = 'text-amber-500';
+            borderClass = 'bg-amber-500/10 border-amber-500/40 hover:border-amber-400 shadow-[0_0_20px_rgba(245,158,11,0.1)]';
+            numberColor = 'text-amber-400 group-hover:text-amber-100';
           } else if (table.isReserved) {
             statusText = 'Reserved';
-            statusColor = 'text-indigo-400';
-            borderClass = 'bg-indigo-900/40 border-indigo-500/50 hover:border-indigo-400';
-            numberColor = 'text-indigo-400 group-hover:text-indigo-300';
+            statusColor = 'text-accent-400';
+            borderClass = 'bg-accent-500/10 border-accent-500/40 hover:border-accent-400 shadow-[0_0_20px_rgba(168,85,247,0.1)]';
+            numberColor = 'text-accent-300 group-hover:text-accent-100';
           }
 
           return (
-          <div key={table._id} className="relative group">
+          <div key={table._id} className="relative group animate-in zoom-in duration-300">
             <div 
                onClick={() => navigate(`/pos?table=${table._id}`)}
-               className={`w-full h-36 rounded-2xl border flex flex-col items-center justify-center cursor-pointer transition-all scale-100 hover:scale-105 hover:shadow-lg ${borderClass}`}
+               className={`w-full h-40 rounded-3xl border flex flex-col items-center justify-center cursor-pointer transition-all duration-500 backdrop-blur-xl ${borderClass} relative overflow-hidden`}
             >
-               {table.isReserved && !isOccupied && (
-                 <div className="absolute top-0 w-full bg-indigo-500/20 text-indigo-300 text-[10px] uppercase font-bold text-center py-1 rounded-t-2xl border-b border-indigo-500/30">
-                    Reserved
+               {/* Decorative Gradient Glows */}
+               <div className="absolute top-0 right-0 w-16 h-16 bg-white/5 blur-2xl rounded-full pointer-events-none"></div>
+               <div className="absolute bottom-0 left-0 w-16 h-16 bg-primary-500/5 blur-2xl rounded-full pointer-events-none"></div>
+
+               {isOccupied && (
+                 <div className="absolute top-0 w-full bg-amber-500/20 text-amber-300 text-[9px] uppercase font-black tracking-[0.2em] text-center py-1.5 border-b border-amber-500/30">
+                    Active Session
                  </div>
                )}
-               {isOccupied && (
-                 <div className="absolute top-0 w-full bg-amber-500/20 text-amber-300 text-[10px] uppercase font-bold text-center py-1 rounded-t-2xl border-b border-amber-500/30">
-                    Order Packed / Prep
+               {table.isReserved && !isOccupied && (
+                 <div className="absolute top-0 w-full bg-accent-500/20 text-accent-300 text-[9px] uppercase font-black tracking-[0.2em] text-center py-1.5 border-b border-accent-500/30">
+                    Allocated
                  </div>
                )}
                
-               <div className="flex flex-col items-center mt-2">
-                 <span className={`text-4xl font-black drop-shadow-sm transition-colors ${numberColor}`}>{table.tableNumber}</span>
+               <div className="flex flex-col items-center mt-2 group-hover:-translate-y-1 transition-transform">
+                 <span className={`text-4xl font-black tracking-tighter transition-colors drop-shadow-md ${numberColor}`}>
+                   {table.tableNumber || '??'}
+                 </span>
+                 <span className="text-[10px] text-indigo-500 font-bold uppercase tracking-widest mt-1 opacity-60">Terminal</span>
                </div>
                
-               <div className="mt-auto mb-3 flex items-center gap-3 text-xs font-semibold text-slate-500">
-                   <span className="flex items-center gap-1 bg-dark-900/50 px-2 py-0.5 rounded text-slate-400"><Users size={12}/> {table.seats || 2}</span>
-                   <span className="flex items-center gap-1 capitalize"><CheckCircle2 size={12} className={statusColor}/> {statusText}</span>
+               <div className="mt-auto mb-4 flex items-center gap-4 text-[10px] font-black text-indigo-400 uppercase tracking-widest">
+                   <span className="flex items-center gap-1.5 bg-dark-950/80 px-2 py-1 rounded-lg border border-white/5 shadow-inner">
+                      <Users size={12} className="text-primary-500"/> {table.seats || 2}
+                   </span>
+                   <span className={`flex items-center gap-1.5 ${statusColor} drop-shadow-[0_0_5px_rgba(0,0,0,0.5)]`}>
+                      <div className={`w-1.5 h-1.5 rounded-full bg-current ${isOccupied ? 'animate-pulse' : ''}`}></div>
+                      {statusText}
+                   </span>
                </div>
             </div>
             
             {/* Quick Actions overlay */}
-            <div className="absolute top-2 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity z-10">
+            <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0 z-20">
               <button 
                 onClick={(e) => { e.stopPropagation(); setQrModal(table); }}
-                className="p-1.5 bg-dark-900 border border-slate-700 rounded-lg text-slate-400 hover:text-primary-500 hover:border-primary-500 transition-colors shadow-lg"
+                className="p-2 bg-dark-950 border border-indigo-500/20 rounded-xl text-indigo-400 hover:text-primary-400 hover:border-primary-500 transition-all shadow-2xl hover:scale-110"
                 title="Customer QR Menu"
               >
                 <QrCode size={14} />
               </button>
               <button 
                 onClick={(e) => { e.stopPropagation(); toggleReservation(table._id, table.isReserved); }}
-                className={`p-1.5 bg-dark-900 border rounded-lg transition-colors shadow-lg ${table.isReserved ? 'border-primary-500 text-primary-500' : 'border-slate-700 text-slate-400 hover:text-indigo-400'}`}
+                className={`p-2 bg-dark-950 border rounded-xl transition-all shadow-2xl hover:scale-110 ${table.isReserved ? 'border-accent-500 text-accent-400' : 'border-indigo-500/20 text-indigo-400 hover:text-accent-400'}`}
                 title="Toggle Reservation"
               >
                 <CalendarDays size={14} />
               </button>
               <button 
                 onClick={(e) => { e.stopPropagation(); handleDeleteTable(table._id); }}
-                className="p-1.5 bg-dark-900 border border-slate-700 rounded-lg text-slate-400 hover:text-red-500 hover:border-red-500 transition-colors shadow-lg"
-                title="Delete Table"
+                className="p-2 bg-dark-950 border border-indigo-500/20 rounded-xl text-indigo-400 hover:text-rose-400 hover:border-rose-500 transition-all shadow-2xl hover:scale-110"
+                title="Purge Terminal"
               >
                 <Trash2 size={14} />
               </button>
@@ -182,37 +203,47 @@ const FloorPlan = () => {
       </div>
 
       {addTableModal && (
-        <div className="absolute inset-0 bg-dark-950/80 backdrop-blur-sm z-50 flex items-center justify-center animate-in fade-in">
-          <div className="bg-dark-800 border border-slate-700 p-8 rounded-2xl shadow-2xl flex flex-col w-full max-w-sm relative animate-in zoom-in-95">
-            <button onClick={() => setAddTableModal(false)} className="absolute top-4 right-4 text-slate-500 hover:text-slate-300"><X size={20} /></button>
-            <h3 className="text-xl font-bold tracking-wider text-slate-100 mb-6">Create New Table</h3>
+        <div className="fixed inset-0 bg-dark-950/80 backdrop-blur-md z-[100] flex items-center justify-center animate-in fade-in transition-all">
+          <div className="glass-panel p-10 flex flex-col w-full max-w-md relative animate-in zoom-in-95 duration-300 border-indigo-500/30 bg-dark-900/60 shadow-[0_0_100px_rgba(20,184,166,0.1)]">
+            <button onClick={() => setAddTableModal(false)} className="absolute top-6 right-6 text-indigo-500 hover:text-white transition-colors"><X size={24} /></button>
+            <h3 className="text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-accent-400 uppercase mb-8">Deploy New Station</h3>
             
-            <form onSubmit={handleAddTable} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400 font-semibold uppercase">Table Name/Number</label>
-                <input required value={newTableNo} onChange={e=>setNewTableNo(e.target.value)} className="bg-dark-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:border-primary-500" placeholder="e.g. T-12"/>
+            <form onSubmit={handleAddTable} className="flex flex-col gap-6">
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] text-indigo-400 font-black uppercase tracking-widest ml-1">Terminal Ref</label>
+                <input required value={newTableNo} onChange={e=>setNewTableNo(e.target.value)} className="bg-dark-950 border border-indigo-500/10 rounded-xl px-4 py-3 text-indigo-100 focus:border-primary-500 focus:outline-none transition-all shadow-inner font-bold" placeholder="e.g. T-10"/>
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400 font-semibold uppercase">Seats Capacity</label>
-                <input type="number" min="1" required value={newSeats} onChange={e=>setNewSeats(e.target.value)} className="bg-dark-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:border-primary-500" />
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] text-indigo-400 font-black uppercase tracking-widest ml-1">Seat Capacity</label>
+                <input type="number" min="1" required value={newSeats} onChange={e=>setNewSeats(e.target.value)} className="bg-dark-950 border border-indigo-500/10 rounded-xl px-4 py-3 text-indigo-100 focus:border-primary-500 focus:outline-none transition-all shadow-inner font-bold" />
               </div>
-              <div className="flex flex-col gap-1">
-                <label className="text-xs text-slate-400 font-semibold uppercase">Floor assignment</label>
-                <input required value={newFloor} onChange={e=>setNewFloor(e.target.value)} className="bg-dark-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:border-primary-500" placeholder="Ground Floor, Rooftop, etc."/>
+              <div className="flex flex-col gap-1.5">
+                <label className="text-[10px] text-indigo-400 font-black uppercase tracking-widest ml-1">Spatial Assignment (Floor)</label>
+                <input required value={newFloor} onChange={e=>setNewFloor(e.target.value)} className="bg-dark-950 border border-indigo-500/10 rounded-xl px-4 py-3 text-indigo-100 focus:border-primary-500 focus:outline-none transition-all shadow-inner font-bold" placeholder="Ground Floor, Rooftop..."/>
               </div>
-              <button type="submit" className="btn-primary mt-2">Save Table</button>
+              <button type="submit" className="mt-4 bg-gradient-to-r from-primary-500 to-accent-500 text-white font-black py-4 rounded-2xl uppercase tracking-[0.2em] shadow-lg shadow-primary-500/20 hover:shadow-primary-500/40 hover:-translate-y-1 transition-all">Submit Protocol</button>
             </form>
           </div>
         </div>
       )}
 
       {qrModal && (
-        <div className="absolute inset-0 bg-dark-950/80 backdrop-blur-sm z-50 flex items-center justify-center animate-in fade-in">
-          <div className="bg-dark-900 border border-slate-700 p-8 rounded-2xl shadow-2xl flex flex-col items-center gap-4 relative animate-in zoom-in-95">
-            <button onClick={() => setQrModal(null)} className="absolute top-3 right-3 text-slate-500 hover:text-white"><X size={20} /></button>
-            <h3 className="text-xl font-bold tracking-wider text-slate-200">Table {qrModal.tableNumber}</h3>
-            <div className="bg-white p-4 rounded-xl shadow-inner"><QRCodeSVG value={`http://localhost:5173/menu?table=${qrModal._id}`} size={200} /></div>
-            <p className="text-sm font-medium text-primary-500 uppercase tracking-widest mt-2">Scan to Order</p>
+        <div className="fixed inset-0 bg-dark-950/90 backdrop-blur-xl z-[100] flex items-center justify-center animate-in fade-in transition-all">
+          <div className="glass-panel p-10 flex flex-col items-center gap-6 relative animate-in zoom-in-95 duration-500 border-primary-500/30">
+            <button onClick={() => setQrModal(null)} className="absolute top-6 right-6 text-indigo-500 hover:text-white transition-colors"><X size={24} /></button>
+            <div className="text-center">
+               <h3 className="text-2xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-accent-400 uppercase">Station Access</h3>
+               <p className="text-indigo-400 text-xs font-bold uppercase tracking-widest mt-1">Terminal {qrModal.tableNumber}</p>
+            </div>
+            
+            <div className="p-6 bg-white rounded-[2rem] shadow-[0_0_50px_rgba(20,184,166,0.2)] scale-110 mb-4 transition-transform">
+               <QRCodeSVG value={`http://localhost:5173/menu?table=${qrModal._id}`} size={200} level="H" includeMargin />
+            </div>
+            
+            <div className="flex flex-col items-center gap-2">
+               <span className="text-[10px] font-black text-primary-500 uppercase tracking-[0.3em] animate-pulse">Syncing Active Stream</span>
+               <p className="text-xs font-medium text-indigo-500/50 max-w-[200px] text-center uppercase tracking-widest">Customer Direct-Access Logic Enabled</p>
+            </div>
           </div>
         </div>
       )}
