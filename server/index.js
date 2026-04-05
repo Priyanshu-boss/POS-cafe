@@ -26,10 +26,12 @@ require('./sockets/index')(io);
 app.set('io', io); 
 
 // Routes
-app.use('/api/auth', require('./routes/authRoutes'));
+app.use('/api/auth',     require('./routes/authRoutes'));
 app.use('/api/products', require('./routes/productRoutes'));
-app.use('/api/tables', require('./routes/tableRoutes'));
-app.use('/api/orders', require('./routes/orderRoutes'));
+app.use('/api/tables',   require('./routes/tableRoutes'));
+app.use('/api/orders',   require('./routes/orderRoutes'));
+app.use('/api/settings', require('./routes/settingsRoutes'));
+app.use('/api/sessions', require('./routes/sessionRoutes'));
 
 app.get('/', (req, res) => res.send('API running'));
 
