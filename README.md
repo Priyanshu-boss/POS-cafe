@@ -26,8 +26,6 @@ The system is built with simplicity in mind. There is no complicated setup or tr
 3. Start managing orders and reservations immediately!
 
 ## 💻 Installation & Setup
-*(Team: Add your local setup instructions, prerequisite installations, and terminal commands here!)*
-
 ```bash
 # Example placeholders:
 # Clone the repo
