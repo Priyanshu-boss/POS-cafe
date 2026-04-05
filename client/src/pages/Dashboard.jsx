@@ -3,6 +3,7 @@ import axios from 'axios';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { DollarSign, ShoppingBag, Users, Utensils, TrendingUp, PieChart as PieChartIcon, Activity, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 
 const StatCard = ({ icon: Icon, title, value, colorClass, gradientClass, onClick }) => (
   <button onClick={onClick} className={`glass-panel group flex items-center justify-between p-6 transition-all duration-500 hover:scale-[1.02] cursor-pointer text-left w-full border border-indigo-500/10 hover:border-${colorClass.split('-')[1] || 'primary'}-500/50 shadow-sm hover:shadow-[0_0_30px_rgba(var(--tw-${colorClass.split('-')[1] || 'primary'}-500),0.2)]`}>
@@ -29,9 +30,9 @@ const Dashboard = () => {
     const fetchDashboardData = async () => {
       try {
         const [ordersRes, tablesRes, productsRes] = await Promise.all([
-          axios.get('http://localhost:5000/api/orders'),
-          axios.get('http://localhost:5000/api/tables'),
-          axios.get('http://localhost:5000/api/products')
+          axios.get(`${API_BASE_URL}/api/orders`),
+          axios.get(`${API_BASE_URL}/api/tables`),
+          axios.get(`${API_BASE_URL}/api/products`)
         ]);
 
         const orders = Array.isArray(ordersRes.data) ? ordersRes.data : [];

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { ShoppingCart, Search, Trash2, Plus, Minus, CreditCard, Banknote, User as UserIcon, Tag, Clock, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ShoppingCart, Search, Trash2, Plus, Minus, CreditCard, Banknote, User as UserIcon, Tag, Clock, ChevronRight, CheckCircle2, AlertCircle, ShoppingBag } from 'lucide-react';
 import io from 'socket.io-client';
+import { API_BASE_URL } from '../config';
 
-const CATEGORIES = ['All', 'Beverages', 'Main Course', 'Snacks', 'Dessert'];
+const CATEGORIES = ['All', 'Beverages', 'Snacks', 'Main Course', 'Dessert'];
 
 const POS = () => {
   const [products, setProducts] = useState([]);
@@ -15,14 +16,14 @@ const POS = () => {
   const [orderSuccess, setOrderSuccess] = useState(false);
 
   const fetchProducts = () => {
-    axios.get('http://localhost:5000/api/products')
+    axios.get(`${API_BASE_URL}/api/products`)
       .then(res => setProducts(Array.isArray(res.data) ? res.data : []))
       .catch(err => console.error("POS Fetch Err:", err));
   };
 
   useEffect(() => {
     fetchProducts();
-    const socket = io('http://localhost:5000');
+    const socket = io(API_BASE_URL);
     socket.on('product_updated', fetchProducts);
     return () => socket.disconnect();
   }, []);
@@ -53,7 +54,7 @@ const POS = () => {
     if (cart.length === 0) return;
     setIsProcessing(true);
     try {
-      await axios.post('http://localhost:5000/api/orders', {
+      await axios.post(`${API_BASE_URL}/api/orders`, {
         items: cart.map(i => ({ product: i._id, name: i.name || 'Unknown Item', quantity: i.quantity, price: i.price })),
         totalAmount,
         paymentMethod,

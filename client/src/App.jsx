@@ -16,8 +16,9 @@ import ManageProducts from './pages/ManageProducts';
 function App() {
   return (
     <Routes>
-      {/* Public Route */}
+      {/* Public Routes */}
       <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Login />} />
       <Route path="/track" element={<OrderTracking />} />
 
       {/* Protected Routes */}

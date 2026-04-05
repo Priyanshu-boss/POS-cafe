@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { QrCode, X, Plus, Users, CalendarDays, CheckCircle2, Trash2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
+import { API_BASE_URL } from '../config';
 
 const FloorPlan = () => {
   const [tables, setTables] = useState([]);
@@ -21,8 +22,8 @@ const FloorPlan = () => {
   const fetchTablesAndOrders = async () => {
     try {
       const [tRes, oRes] = await Promise.all([
-        axios.get('http://localhost:5000/api/tables'),
-        axios.get('http://localhost:5000/api/orders')
+        axios.get(`${API_BASE_URL}/api/tables`),
+        axios.get(`${API_BASE_URL}/api/orders`)
       ]);
       
       setTables(Array.isArray(tRes.data) ? tRes.data : []);
@@ -47,7 +48,7 @@ const FloorPlan = () => {
   const handleAddTable = async (e) => {
     e.preventDefault();
     try {
-      await axios.post('http://localhost:5000/api/tables', {
+      await axios.post(`${API_BASE_URL}/api/tables`, {
         tableNumber: newTableNo,
         seats: Number(newSeats) || 2,
         floor: newFloor || 'Ground Floor'
@@ -62,7 +63,7 @@ const FloorPlan = () => {
 
   const toggleReservation = async (tableId, currentStatus) => {
     try {
-      await axios.put(`http://localhost:5000/api/tables/${tableId}`, {
+      await axios.put(`${API_BASE_URL}/api/tables/${tableId}`, {
          isReserved: !currentStatus
       });
       fetchTablesAndOrders();
@@ -74,7 +75,7 @@ const FloorPlan = () => {
   const handleDeleteTable = async (tableId) => {
     if (!window.confirm('Are you sure you want to permanently delete this table?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/tables/${tableId}`);
+      await axios.delete(`${API_BASE_URL}/api/tables/${tableId}`);
       fetchTablesAndOrders();
     } catch (error) {
        console.error(error);

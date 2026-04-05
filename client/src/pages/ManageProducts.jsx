@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { PackageOpen, Clock, Tag, Save, Search, Plus, Trash2, Image as ImageIcon, Sparkles } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 const ManageProducts = () => {
   const [products, setProducts] = useState([]);
@@ -19,7 +20,7 @@ const ManageProducts = () => {
   });
 
   const fetchProducts = () => {
-    axios.get('http://localhost:5000/api/products')
+    axios.get(`${API_BASE_URL}/api/products`)
       .then(res => setProducts(Array.isArray(res.data) ? res.data : []))
       .catch(console.error);
   };
@@ -37,7 +38,7 @@ const ManageProducts = () => {
         finalImageUrl = '/images/placeholder.jpg';
       }
 
-      await axios.post('http://localhost:5000/api/products', {
+      await axios.post(`${API_BASE_URL}/api/products`, {
          name: newProd.name || 'Untitled Item',
          category: newProd.category,
          price: Number(newProd.price) || 0,
@@ -53,7 +54,7 @@ const ManageProducts = () => {
 
   const handleSaveEdit = async (id) => {
     try {
-      await axios.put(`http://localhost:5000/api/products/${id}`, { estimatedPrepTime: Number(editTime) || 15 });
+      await axios.put(`${API_BASE_URL}/api/products/${id}`, { estimatedPrepTime: Number(editTime) || 15 });
       setEditingId(null);
       fetchProducts();
     } catch (error) {
@@ -64,7 +65,7 @@ const ManageProducts = () => {
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to permanently delete this item?')) return;
     try {
-      await axios.delete(`http://localhost:5000/api/products/${id}`);
+      await axios.delete(`${API_BASE_URL}/api/products/${id}`);
       fetchProducts();
     } catch (error) {
       console.error("Delete Err:", error);

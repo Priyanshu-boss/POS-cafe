@@ -2,19 +2,20 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import io from 'socket.io-client';
 import { ChefHat, CheckCircle2, Clock, Play, Flame, PackageCheck, Archive } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 const KitchenDisplay = () => {
   const [orders, setOrders] = useState([]);
   const [socket, setSocket] = useState(null);
 
   const fetchOrders = () => {
-    axios.get('http://localhost:5000/api/orders')
+    axios.get(`${API_BASE_URL}/api/orders`)
       .then(res => setOrders(Array.isArray(res.data) ? res.data : []))
       .catch(err => console.error("Kitchen fetch error:", err));
   };
 
   useEffect(() => {
-    const s = io('http://localhost:5000');
+    const s = io(API_BASE_URL);
     setSocket(s);
 
     fetchOrders();
@@ -36,7 +37,7 @@ const KitchenDisplay = () => {
 
   const updateStatus = async (orderId, newStatus) => {
     try {
-      await axios.put(`http://localhost:5000/api/orders/${orderId}`, { kitchenStatus: newStatus });
+      await axios.put(`${API_BASE_URL}/api/orders/${orderId}`, { kitchenStatus: newStatus });
     } catch (error) {
       console.error(error);
     }

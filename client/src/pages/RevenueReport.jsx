@@ -3,6 +3,7 @@ import axios from 'axios';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell } from 'recharts';
 import { ArrowLeft, TrendingUp, ShoppingCart, Calendar, DollarSign, Activity, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 
 const RevenueReport = () => {
   const [orders, setOrders] = useState([]);
@@ -11,7 +12,7 @@ const RevenueReport = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get('http://localhost:5000/api/orders')
+    axios.get(`${API_BASE_URL}/api/orders`)
       .then(res => {
         const data = Array.isArray(res.data) ? res.data : [];
         setOrders(data);

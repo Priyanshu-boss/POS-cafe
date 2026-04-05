@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import io from 'socket.io-client';
-import { Clock, CheckCircle, ChefHat, PackageCheck, Info, Sparkles } from 'lucide-react';
+import { Clock, CheckCircle, ChefHat, PackageCheck, Info, Sparkles, Activity } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 const OrderTracking = () => {
   const [searchParams] = useSearchParams();
@@ -51,7 +52,7 @@ const OrderTracking = () => {
 
     const fetchOrderData = async () => {
       try {
-        const orderRes = await axios.get('http://localhost:5000/api/orders');
+        const orderRes = await axios.get(`${API_BASE_URL}/api/orders`);
         const allOrders = Array.isArray(orderRes.data) ? orderRes.data : [];
         const currentOrder = allOrders.find(o => o._id === orderId);
         
@@ -64,7 +65,7 @@ const OrderTracking = () => {
       }
     };
 
-    const s = io('http://localhost:5000');
+    const s = io(API_BASE_URL);
     setSocket(s);
 
     fetchOrderData();

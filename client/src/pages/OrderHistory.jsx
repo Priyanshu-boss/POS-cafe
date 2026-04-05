@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { ArrowLeft, ChefHat, CheckCircle2, ChevronRight, Search, Calendar, Filter, FileText, Download } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 
 const OrderHistory = () => {
   const [orders, setOrders] = useState([]);
@@ -9,7 +10,7 @@ const OrderHistory = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get('http://localhost:5000/api/orders')
+    axios.get(`${API_BASE_URL}/api/orders`)
       .then(res => setOrders(Array.isArray(res.data) ? res.data : []))
       .catch(err => console.error("OrderHistory fetch error:", err));
   }, []);

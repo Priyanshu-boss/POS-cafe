@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import { Store, Mail, Lock, User as UserIcon } from 'lucide-react';
+import { API_BASE_URL } from '../config';
 
 const Login = () => {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -11,6 +12,22 @@ const Login = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    // Check if already logged in
+    const token = localStorage.getItem('pos_token') || sessionStorage.getItem('pos_token');
+    if (token) {
+      navigate('/floor', { replace: true });
+    }
+
+    // Set signup mode based on URL
+    if (location.pathname === '/signup') {
+      setIsSignUp(true);
+    } else {
+      setIsSignUp(false);
+    }
+  }, [location.pathname, navigate]);
 
   const handleAuth = async (e) => {
     e.preventDefault();
@@ -19,7 +36,7 @@ const Login = () => {
     try {
       const endpoint = isSignUp ? '/api/auth/signup' : '/api/auth/login';
       const payload = isSignUp ? { email, password, name } : { email, password };
-      const res = await axios.post(`http://localhost:5000${endpoint}`, payload);
+      const res = await axios.post(`${API_BASE_URL}${endpoint}`, payload);
       
       if (res.data.token) localStorage.setItem('pos_token', res.data.token);
       if (res.data.user) {
@@ -114,7 +131,12 @@ const Login = () => {
         <div className="mt-6 text-center text-sm text-slate-400">
           {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
           <button 
-            onClick={() => { setIsSignUp(!isSignUp); setError(''); }}
+            onClick={() => { 
+               const newMode = !isSignUp;
+               setIsSignUp(newMode); 
+               setError('');
+               navigate(newMode ? '/signup' : '/login');
+            }}
             className="text-primary-500 hover:text-primary-400 font-semibold hover:underline"
           >
             {isSignUp ? 'Log in here' : 'Sign up here'}
