@@ -1,124 +1,111 @@
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import io from 'socket.io-client';
-import { Monitor, Package, CheckCircle2, Clock } from 'lucide-react';
+import { CheckCircle2, Flame, Utensils } from 'lucide-react';
 import { API_BASE_URL } from '../config';
 
-// This is a PUBLIC route — no auth required
-// Open in a second screen/window for the customer
 const CustomerDisplay = () => {
-  const [currentOrder, setCurrentOrder] = useState(null);
-  const [paid, setPaid]                  = useState(false);
+  const [orders, setOrders] = useState([]);
 
   useEffect(() => {
-    // Listen for real-time updates
-    const s = io(API_BASE_URL);
-    s.on('order_added', (order) => {
-      setCurrentOrder(order);
-      setPaid(order.paymentStatus === 'Completed');
-    });
-    s.on('order_status_changed', (order) => {
-      setCurrentOrder(prev => prev?._id === order._id ? order : prev);
-      if (order.paymentStatus === 'Completed') setPaid(true);
-    });
+    // Fetch initial active orders
+    axios.get(`${API_BASE_URL}/api/orders`)
+      .then(res => setOrders(Array.isArray(res.data) ? res.data : []))
+      .catch(console.error);
 
-    // Try to get latest pending order
-    axios.get(`${API_BASE_URL}/api/orders?paymentStatus=Pending`)
-      .then(r => {
-        const orders = Array.isArray(r.data) ? r.data : [];
-        if (orders.length) { setCurrentOrder(orders[0]); setPaid(false); }
-      }).catch(() => {});
+    const s = io(API_BASE_URL);
+    s.on('order_added', newOrder => {
+      if (newOrder?._id) setOrders(prev => [newOrder, ...prev]);
+    });
+    s.on('order_status_changed', updated => {
+      if (updated?._id) setOrders(prev => prev.map(o => o._id === updated._id ? updated : o));
+    });
 
     return () => s.disconnect();
   }, []);
 
-  const subtotal = (currentOrder?.items || []).reduce((s, i) => s + (Number(i.price) * i.quantity), 0);
-  const tax      = subtotal * 0.05;
-  const total    = subtotal + tax;
+  // Filter orders for the display board
+  const preparingOrders = orders.filter(o => o.kitchenStatus === 'To Cook' || o.kitchenStatus === 'Preparing');
+  const readyOrders = orders.filter(o => o.kitchenStatus === 'Ready');
+
+  const OrderTicket = ({ order, isReady }) => (
+    <div className={`p-4 rounded-2xl flex items-center justify-center border transition-all duration-300 shadow-sm
+      ${isReady ? 'bg-emerald-500/15 border-emerald-500/30 shadow-emerald-500/10' : 'bg-dark-900/60 border-white/6'}`}>
+      <h2 className={`font-bold text-4xl lg:text-5xl tracking-tight ${isReady ? 'text-emerald-400' : 'text-slate-200'}`}>
+        {order.orderNumber || order._id.slice(-4).toUpperCase()}
+      </h2>
+    </div>
+  );
 
   return (
-    <div className="min-h-screen bg-dark-950 aurora-bg flex flex-col items-center justify-center p-8 text-slate-100 font-inter">
-
-      {/* Brand header */}
-      <div className="flex items-center gap-3 mb-10">
-        <div className="w-12 h-12 bg-primary-600/80 rounded-2xl flex items-center justify-center shadow-lg">
-          <Monitor size={24} className="text-white" />
+    <div className="h-screen w-full bg-dark-950 aurora-bg flex flex-col font-inter p-6 lg:p-8 overflow-hidden">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-6 shrink-0">
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 bg-primary-600/80 rounded-2xl flex items-center justify-center shadow-lg border border-primary-500/30">
+            <Utensils size={28} className="text-white" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-extrabold text-slate-100 tracking-tight">Odoo Cafe</h1>
+            <p className="text-base font-medium text-primary-400">Now Serving</p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold text-slate-100">Odoo Cafe</h1>
-          <p className="text-sm text-primary-400">Customer Display</p>
+        <div className="flex items-center gap-2 px-4 py-2 bg-dark-900/50 rounded-full border border-white/6 text-sm text-slate-400 shadow-sm">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" /> Live Updating
         </div>
       </div>
 
-      {!currentOrder ? (
-        <div className="text-center flex flex-col items-center gap-4 opacity-30">
-          <Package size={64} strokeWidth={1} />
-          <p className="text-lg font-medium">Waiting for order…</p>
-          <p className="text-sm text-slate-400">Your order details will appear here</p>
-        </div>
-      ) : (
-        <div className="w-full max-w-md">
-          {/* Payment status banner */}
-          <div className={`flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-sm mb-6 border
-            ${paid
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/25'
-              : 'bg-amber-500/10 text-amber-300 border-amber-500/20'}`}>
-            {paid ? <CheckCircle2 size={18} /> : <Clock size={18} />}
-            {paid ? 'Payment Complete — Thank you!' : 'Payment Pending'}
+      {/* Main Board */}
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 min-h-0">
+        
+        {/* Preparing Column */}
+        <div className="flex flex-col glass-panel border-amber-500/10 h-full overflow-hidden">
+          <div className="p-5 border-b border-white/6 flex items-center justify-between bg-dark-900/40 shrink-0">
+            <h2 className="text-2xl font-bold text-slate-100 flex items-center gap-3">
+              <Flame size={28} className="text-amber-400 animate-pulse" /> Preparing
+            </h2>
+            <span className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 font-bold flex items-center justify-center border border-amber-500/20 text-lg">
+              {preparingOrders.length}
+            </span>
           </div>
-
-          {/* Order details */}
-          <div className="glass-panel p-6 mb-5">
-            <div className="flex items-center justify-between mb-4 pb-4 border-b border-white/6">
-              <div>
-                <p className="text-sm text-slate-400">Order</p>
-                <p className="font-bold text-slate-100 text-lg">#{currentOrder.orderNumber}</p>
+          <div className="flex-1 overflow-y-auto p-6">
+            {preparingOrders.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center opacity-20 gap-4">
+                <Flame size={64} />
+                <p className="text-xl font-medium tracking-widest uppercase">No orders</p>
               </div>
-              {currentOrder.table?.tableNumber && (
-                <div className="text-right">
-                  <p className="text-xs text-slate-500">Table</p>
-                  <p className="font-bold text-primary-400 text-xl">{currentOrder.table.tableNumber}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Items */}
-            <div className="flex flex-col gap-3 mb-5">
-              {(currentOrder.items || []).map((item, i) => (
-                <div key={i} className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-3">
-                    <span className="w-7 h-7 rounded-lg bg-primary-600/20 text-primary-400 text-xs font-bold flex items-center justify-center border border-primary-500/20">
-                      {item.quantity}×
-                    </span>
-                    <span className="font-medium text-slate-200">{item.name}</span>
-                  </div>
-                  <span className="font-semibold text-slate-300">₹{(Number(item.price) * item.quantity).toFixed(0)}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Totals */}
-            <div className="border-t border-white/6 pt-4 flex flex-col gap-2">
-              <div className="flex justify-between text-sm text-slate-400">
-                <span>Subtotal</span><span>₹{subtotal.toFixed(2)}</span>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 auto-rows-max">
+                {preparingOrders.map(o => <OrderTicket key={o._id} order={o} isReady={false} />)}
               </div>
-              <div className="flex justify-between text-sm text-slate-400">
-                <span>GST (5%)</span><span>₹{tax.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between items-center mt-2">
-                <span className="font-bold text-slate-200">Total</span>
-                <span className="text-3xl font-bold text-primary-400">₹{total.toFixed(2)}</span>
-              </div>
-            </div>
+            )}
           </div>
-
-          <p className="text-center text-xs text-slate-600">Thank you for dining with us!</p>
         </div>
-      )}
 
-      {/* Footer */}
-      <div className="absolute bottom-6 text-xs text-slate-600">
-        Powered by Odoo POS Cafe · Customer Screen
+        {/* Ready Column */}
+        <div className="flex flex-col glass-panel border-emerald-500/20 shadow-emerald-900/10 h-full relative overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent pointer-events-none" />
+          <div className="p-5 border-b border-emerald-500/20 flex items-center justify-between bg-emerald-950/20 relative shrink-0">
+            <h2 className="text-2xl font-bold text-emerald-400 flex items-center gap-3">
+              <CheckCircle2 size={28} /> Please Collect
+            </h2>
+            <span className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center border border-emerald-500/30 text-lg shadow-lg">
+              {readyOrders.length}
+            </span>
+          </div>
+          <div className="flex-1 overflow-y-auto p-6 relative">
+            {readyOrders.length === 0 ? (
+              <div className="h-full flex flex-col items-center justify-center opacity-20 gap-4 text-emerald-100">
+                <CheckCircle2 size={64} />
+                <p className="text-xl font-medium tracking-widest uppercase">0 Ready</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 auto-rows-max">
+                {readyOrders.map(o => <OrderTicket key={o._id} order={o} isReady={true} />)}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

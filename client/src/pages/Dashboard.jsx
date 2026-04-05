@@ -3,6 +3,8 @@ import axios from 'axios';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { DollarSign, ShoppingBag, Users, Utensils, TrendingUp, PieChart as PieChartIcon, Clock, Filter, Download, FileText, FileSpreadsheet } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import { API_BASE_URL } from '../config';
 
 const PIE_COLORS = ['#3d9b8f','#7c6aab','#5a8ab0','#b07a5a','#6baa7c'];
@@ -124,9 +126,37 @@ const Dashboard = () => {
     a.click(); URL.revokeObjectURL(url);
   };
 
-  // PDF (simple print)
+  // PDF Generation using jsPDF and autotable
   const exportPDF = () => {
-    window.print();
+    const doc = new jsPDF();
+    doc.text('POS Business Overview Report', 14, 15);
+    
+    // Header Info
+    const pLabel = PERIODS.find(p=>p.value===period)?.label || period;
+    doc.setFontSize(10);
+    doc.setTextColor(100);
+    doc.text(`Period: ${pLabel}`, 14, 22);
+    doc.text(`Total Orders: ${filteredOrders.length}`, 14, 27);
+    doc.text(`Total Revenue: Rs ${revenue.toFixed(2)}`, 14, 32);
+    
+    // Transactions Table
+    const rows = filteredOrders.map(o => [
+      o.orderNumber || '—',
+      o.table?.tableNumber || 'Takeaway',
+      (Number(o.totalAmount)||0).toFixed(2),
+      o.paymentMethod || '—',
+      new Date(o.createdAt).toLocaleString(),
+    ]);
+
+    autoTable(doc, {
+      startY: 40,
+      head: [['Order #', 'Table', 'Amount', 'Payment Method', 'Date']],
+      body: rows,
+      theme: 'grid',
+      headStyles: { fillColor: [61, 155, 143] },
+    });
+    
+    doc.save('pos_report.pdf');
   };
 
   const tooltipStyle = {
@@ -252,8 +282,8 @@ const Dashboard = () => {
           <div className="flex-1 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={pieData.length?pieData:[{name:'No Data',value:1}]} cx="50%" cy="45%"
-                  innerRadius={50} outerRadius={78} paddingAngle={4} dataKey="value" stroke="rgba(255,255,255,0.04)" strokeWidth={1}>
+                <Pie data={pieData.length?pieData:[{name:'No Data',value:1}]} cx="50%" cy="50%"
+                  innerRadius={45} outerRadius={65} paddingAngle={4} dataKey="value" stroke="rgba(255,255,255,0.04)" strokeWidth={1}>
                   {(pieData.length?pieData:[{name:'No Data',value:1}]).map((_,i)=><Cell key={i} fill={PIE_COLORS[i%PIE_COLORS.length]}/>)}
                 </Pie>
                 <Tooltip contentStyle={tooltipStyle}/>

@@ -15,28 +15,23 @@ const CAT_EMOJI  = { All: '🍽️', Beverages: '☕', Snacks: '🍟', 'Main Cou
 const CATEGORIES = ['All', 'Beverages', 'Snacks', 'Main Course', 'Dessert'];
 const CAT_COLOR  = { Beverages: '#b07a5a', Snacks: '#8a9a5a', 'Main Course': '#9a5a5a', Dessert: '#7a5a9a' };
 
-// ─── UPI QR Confirmation modal ─────────────────────────────────────────────
-const UPIModal = ({ amount, upiId, upiName, onConfirm, onCancel }) => (
+// ─── Dummy UPI QR Confirmation modal ─────────────────────────────────────────
+const DummyUPIModal = ({ amount, onConfirm, onCancel }) => (
   <div className="fixed inset-0 bg-dark-950/85 backdrop-blur-lg z-[200] flex items-center justify-center p-4 animate-in fade-in duration-150">
     <div className="glass-panel w-full max-w-sm p-7 flex flex-col items-center gap-5 border border-accent-500/25 shadow-2xl animate-in zoom-in-95 duration-150">
       <div className="text-center">
         <p className="text-xs font-medium text-accent-400 uppercase tracking-widest mb-1">UPI Payment</p>
         <h3 className="text-3xl font-bold text-slate-100">₹{amount}</h3>
-        <p className="text-sm text-slate-400 mt-1">{upiName || 'Odoo Cafe'}</p>
+        <p className="text-sm text-slate-400 mt-1">Scan to pay instantly</p>
       </div>
 
-      {/* Real UPI QR Code */}
+      {/* Dummy UPI QR Code */}
       <div className="relative">
         <div className="p-4 bg-white rounded-2xl shadow-xl">
-          <QRCodeSVG
-            value={`upi://pay?pa=${encodeURIComponent(upiId || '123@ybl.com')}&pn=${encodeURIComponent(upiName || 'Odoo Cafe')}&am=${amount}&cu=INR`}
-            size={160}
-            level="H"
-            includeMargin={false}
-          />
+          <QRCodeSVG value="dummy-qr-code-please-ignore" size={160} level="H" includeMargin={false} />
         </div>
         <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-accent-600 text-white text-[11px] font-bold px-3 py-0.5 rounded-full shadow border border-accent-400/30 whitespace-nowrap">
-          ₹{amount} · {upiId || '123@ybl.com'}
+          ₹{amount} · Demo Mode
         </div>
       </div>
 
@@ -44,25 +39,14 @@ const UPIModal = ({ amount, upiId, upiName, onConfirm, onCancel }) => (
         <div className="flex items-center gap-1.5 text-xs text-slate-400">
           <Smartphone size={12} className="text-accent-400" /> Scan with any UPI app
         </div>
-        <div className="flex items-center gap-2">
-          {['GPay','PhonePe','Paytm'].map(a=>(
-            <span key={a} className="text-[10px] text-slate-500 bg-dark-800 px-2 py-0.5 rounded-md border border-white/6">{a}</span>
-          ))}
-        </div>
         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-1">
-          <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" /> Awaiting payment…
+          <div className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" /> Awaiting payment confirmation…
         </div>
       </div>
 
       <div className="flex gap-3 w-full mt-1">
-        <button onClick={onCancel}
-          className="flex-1 py-2.5 rounded-xl text-sm font-medium text-slate-400 border border-white/10 hover:border-rose-500/30 hover:text-rose-400 transition-all">
-          Cancel
-        </button>
-        <button onClick={onConfirm}
-          className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-md">
-          ✓ Confirmed
-        </button>
+        <button onClick={onCancel} className="flex-1 py-2.5 rounded-xl text-sm font-medium text-slate-400 border border-white/10 hover:border-rose-500/30 hover:text-rose-400 transition-all">Cancel</button>
+        <button onClick={onConfirm} className="flex-1 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-md">✓ Confirm</button>
       </div>
       <div className="flex items-center gap-1 text-[10px] text-slate-600"><Shield size={10}/> Secured by UPI Protocol</div>
     </div>
@@ -168,8 +152,6 @@ const POS = () => {
   const [search, setSearch]               = useState('');
   const [cart, setCart]                   = useState([]);
   const [payMethod, setPayMethod]         = useState('cash');
-  const [paySubMethod, setPaySubMethod]   = useState('UPI');
-  const [cardData, setCardData]           = useState({ number:'', expiry:'', cvv:'', name:'' });
   const [isProcessing, setIsProcessing]   = useState(false);
   const [showUpiModal, setShowUpiModal]   = useState(false);
   const [successOrder, setSuccessOrder]   = useState(null);
@@ -245,20 +227,9 @@ const POS = () => {
     await submitOrder('Cash'); // default — bypasses payment gate for speed
   };
 
-  // Auto-simulate kitchen flow for demo purposes
+  // Auto-simulate kitchen flow removed. Orders now wait for manual trigger in Kitchen KDS.
   const simulateKitchen = (orderId) => {
-    // After 5s → Preparing
-    setTimeout(async () => {
-      try { await axios.put(`${API_BASE_URL}/api/orders/${orderId}`, { kitchenStatus: 'Preparing' }); } catch {}
-      // After 15 more seconds → Ready (📦 shows on floor plan)
-      setTimeout(async () => {
-        try { await axios.put(`${API_BASE_URL}/api/orders/${orderId}`, { kitchenStatus: 'Ready' }); } catch {}
-        // After 5 more seconds → Completed (table goes back to Available)
-        setTimeout(async () => {
-          try { await axios.put(`${API_BASE_URL}/api/orders/${orderId}`, { kitchenStatus: 'Completed' }); } catch {}
-        }, 7000);
-      }, 12000);
-    }, 5000);
+    // No-op. Orders are manually progressed via the Kitchen Display.
   };
 
   const submitOrder = async (method) => {
@@ -275,8 +246,6 @@ const POS = () => {
       });
       setCart([]);
       setSuccessOrder(res.data);
-      // Auto-simulate kitchen progression (demo mode)
-      if (res.data?._id) simulateKitchen(res.data._id);
     } catch (e) { console.error(e); }
     finally { setIsProcessing(false); }
   };
@@ -301,7 +270,7 @@ const POS = () => {
     focus:outline-none focus:border-primary-500/50 focus:ring-2 focus:ring-primary-500/8 transition-all placeholder:text-slate-600`;
 
   const PAYMENT_ICONS = { cash: Banknote, digital: CreditCard, upi: QrCode };
-  const PAYMENT_LABELS = { cash: 'Cash', digital: 'Digital', upi: 'UPI / QR' };
+  const PAYMENT_LABELS = { cash: 'Cash', digital: 'Card', upi: 'UPI / QR' };
 
   return (
     <div className="h-full flex flex-col overflow-hidden">
@@ -531,45 +500,47 @@ const POS = () => {
                     })}
                   </div>
 
-                  {/* Digital sub-toggle */}
+                  {/* Card input details */}
                   {payMethod === 'digital' && (
-                    <div className="flex p-1 bg-dark-950/80 rounded-xl border border-white/5 animate-in slide-in-from-top-1 duration-150">
-                      {['UPI','Card'].map(m => (
-                        <button key={m} onClick={() => setPaySubMethod(m)}
-                          className={`flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium transition-all
-                            ${paySubMethod===m ? 'bg-primary-600/70 text-white' : 'text-slate-500 hover:text-slate-200'}`}>
-                          {m==='UPI'?<QrCode size={11}/>:<CreditCard size={11}/>} {m}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Card inputs */}
-                  {payMethod === 'digital' && paySubMethod === 'Card' && (
-                    <div className="flex flex-col gap-2 p-3 rounded-xl bg-dark-900/60 border border-white/7 animate-in slide-in-from-top-2 duration-150">
-                      <input placeholder="Name on Card" value={cardData.name} onChange={e=>setCardData({...cardData,name:e.target.value})}
-                        className={inputCls} />
-                      <div className="relative">
-                        <CreditCard size={13} className="absolute left-3 top-3 text-slate-500"/>
-                        <input placeholder="XXXX XXXX XXXX XXXX" value={cardData.number}
-                          onChange={e=>setCardData({...cardData,number:e.target.value.replace(/\D/g,'').substr(0,16)})}
-                          className={inputCls+' pl-9 font-mono tracking-widest'} />
+                    <div className="flex flex-col gap-2 p-3 bg-dark-900/40 rounded-xl border border-white/5 animate-in slide-in-from-top-2 duration-200 mt-1 shadow-inner">
+                      <div className="flex flex-col gap-1">
+                        <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Card Number</label>
+                        <div className="relative">
+                          <input type="text" placeholder="0000 0000 0000 0000" maxLength={19}
+                            className="w-full bg-dark-900/80 border border-white/8 rounded-lg pl-9 pr-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-primary-500/50 transition-colors" />
+                          <CreditCard size={14} className="absolute left-3 top-2.5 text-slate-500" />
+                        </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        <input placeholder="MM/YY" value={cardData.expiry} onChange={e=>setCardData({...cardData,expiry:e.target.value})}
-                          className={inputCls+' text-center font-mono'} />
-                        <input type="password" placeholder="CVV" value={cardData.cvv}
-                          onChange={e=>setCardData({...cardData,cvv:e.target.value.replace(/\D/g,'').substr(0,3)})}
-                          className={inputCls+' text-center font-mono'} />
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Expiry</label>
+                          <input type="text" placeholder="MM/YY" maxLength={5}
+                            className="bg-dark-900/80 border border-white/8 rounded-lg px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-primary-500/50 transition-colors" />
+                        </div>
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">CVV</label>
+                          <input type="password" placeholder="•••" maxLength={4}
+                            className="bg-dark-900/80 border border-white/8 rounded-lg px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-primary-500/50 transition-colors" />
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1 text-[10px] text-slate-600"><Shield size={10}/> 256-bit SSL</div>
                     </div>
                   )}
                 </div>
               )}
 
               {/* Checkout button */}
-              <button onClick={handleCheckout} disabled={!cart.length || isProcessing}
+              <button 
+                onClick={() => {
+                  if (payMethod === 'digital') {
+                     // Normally you would process card here, but we bypass for speed
+                     submitOrder('Digital - Card');
+                  } else if (payMethod === 'upi') {
+                     setShowUpiModal(true);
+                  } else {
+                     handleCheckout(); 
+                  }
+                }} 
+                disabled={!cart.length || isProcessing}
                 className={`w-full py-3 rounded-xl font-semibold text-[13px] flex items-center justify-center gap-2 transition-all duration-200 relative overflow-hidden group/btn
                   ${cart.length ? 'bg-primary-600 hover:bg-primary-500 text-white shadow-md hover:shadow-lg active:scale-[0.98]' : 'bg-dark-900/60 text-slate-600 border border-white/6 cursor-not-allowed'}`}>
                 {isProcessing
@@ -587,10 +558,8 @@ const POS = () => {
 
       {/* ── Modals ── */}
       {showUpiModal && (
-        <UPIModal
+        <DummyUPIModal
           amount={totalAmount.toFixed(2)}
-          upiId={settings?.upiId}
-          upiName={settings?.upiName}
           onConfirm={handleUpiConfirm}
           onCancel={() => setShowUpiModal(false)}
         />

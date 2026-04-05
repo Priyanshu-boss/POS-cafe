@@ -4,7 +4,7 @@ const Settings = require('../models/Settings');
 
 const DEFAULT_PM = [
   { id: 'cash',    label: 'Cash',    enabled: true },
-  { id: 'digital', label: 'Digital', enabled: true },
+  { id: 'digital', label: 'Card', enabled: true },
   { id: 'upi',     label: 'UPI / QR',enabled: true },
 ];
 
